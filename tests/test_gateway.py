@@ -6,7 +6,8 @@ Purpose:
 """
 
 from pathlib import Path
-from python_policy_engine.src import GuardrailGateway
+from python_policy_engine.src import GuardrailGateway, policy_engine
+
 
 def run_all_tests():
     db_path = "output/test_gateway.db"
@@ -50,6 +51,28 @@ def run_all_tests():
     assert "contract_msa" not in fin_gw.get_allowed_doc_types("ap_clerk")
 
     print("ALL 6-LAYER GUARDRAIL, DYNAMIC RBAC & MULTI-INDUSTRY POLICY TESTS PASSED!")
+
+def test_patient_abac_and_break_glass():
+    
+    pe = PolicyEngine("policies/healthcare_hipaa.json")
+
+    # 1. Assigned physician DR_SMITH succeeds on ME-001
+    ok = pe.authorize_access("hospital_a", "DR_SMITH", "physician", "ME-001", "clinical_note", department_id="cardiology")
+    assert ok["allowed"] is True and ok["access_mode"] == "STANDARD_ABAC"
+
+    # 2. Unassigned physician DR_JONES is blocked from ME-001 clinical note
+    denied = pe.authorize_access("hospital_a", "DR_JONES", "physician", "ME-001", "clinical_note", department_id="cardiology")
+    assert denied["allowed"] is False and "ABAC_DENIED" in denied["reason"]
+
+    # 3. DR_JONES invokes EMERGENCY_BREAK_GLASS with reason -> allowed & audited
+    bg = pe.authorize_access(
+        "hospital_a", "DR_JONES", "physician", "ME-001", "clinical_note",
+        department_id="cardiology", purpose_of_use="EMERGENCY_BREAK_GLASS",
+        break_glass_reason="Unconscious trauma patient in ED Bay 2"
+    )
+    assert bg["allowed"] is True and bg["access_mode"] == "EMERGENCY_BREAK_GLASS_AUDITED"
+    print("4-TIER ABAC & BREAK-GLASS AUDIT TEST PASSED!")
+
 
 if __name__ == "__main__":
     run_all_tests()

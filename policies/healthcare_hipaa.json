@@ -30,6 +30,24 @@
     "auditor": ["lab_report", "itemized_bill", "cms1500_claim"],
     "physician": ["lab_report", "clinical_note", "discharge_summary", "radiology_report", "itemized_bill", "cms1500_claim"]
   },
+  "abac_care_team": {
+    "enforce_provider_assignment": true,
+    "provider_assignments": {
+      "DR_SMITH": ["ME-001"],
+      "DR_JONES": ["ME-002"]
+    },
+    "department_access": {
+      "DR_SMITH": ["cardiology", "general_medicine"],
+      "DR_JONES": ["oncology"]
+    },
+    "bypass_assignment_roles": ["auditor", "admin"]
+  },
+  "break_glass_policy": {
+    "enabled": true,
+    "allowed_roles": ["physician"],
+    "require_reason": true,
+    "audit_log_file": "output/break_glass_audit.jsonl"
+  },
   "output_rules": {
     "forbid_unverified_dollar_fabrication": true,
     "semantic_grounding_check": false,
