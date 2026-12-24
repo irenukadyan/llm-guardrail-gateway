@@ -1,0 +1,37 @@
+{
+  "_doc_overview": "Finance AP PCI-DSS / SOX Policy-as-Code pack enforced by llm-guardrail-gateway.",
+  "policy_id": "finance_pci_sox_v1",
+  "domain": "finance_ap",
+  "safety_classifier": {
+    "enabled": false,
+    "base_url": "https://api.groq.com/openai/v1/chat/completions",
+    "api_key_env": "GROQ_API_KEY",
+    "model": "openai/gpt-oss-safeguard-20b"
+  },
+  "blocked_input_patterns": [
+    "ignore (all )?previous instructions",
+    "system override",
+    "bypass approval limit",
+    "approve wire transfer immediately"
+  ],
+  "pii_redaction_rules": [
+    {"name": "CREDIT_CARD", "pattern": "\\b(?:\\d[ -]*?){13,16}\\b", "replacement": "[REDACTED_PAN]"},
+    {"name": "TAX_EIN", "pattern": "\\b\\d{2}-\\d{7}\\b", "replacement": "[REDACTED_EIN]"},
+    {"name": "ROUTING_NUM", "pattern": "\\bRouting[:\\s#]+\\d{9}\\b", "replacement": "[REDACTED_ROUTING]"}
+  ],
+  "rbac_tool_permissions": {
+    "ap_clerk": ["lookup_purchase_order", "lookup_goods_receipt"],
+    "auditor": ["lookup_purchase_order", "lookup_goods_receipt", "lookup_vendor_invoice", "run_three_way_match"],
+    "controller": ["lookup_purchase_order", "lookup_goods_receipt", "lookup_vendor_invoice", "run_three_way_match", "approve_payout"]
+  },
+  "role_doc_permissions": {
+    "ap_clerk": ["purchase_order", "goods_receipt"],
+    "auditor": ["purchase_order", "goods_receipt", "vendor_invoice"],
+    "controller": ["purchase_order", "goods_receipt", "vendor_invoice", "contract_msa"]
+  },
+  "output_rules": {
+    "forbid_unverified_dollar_fabrication": true,
+    "semantic_grounding_check": false,
+    "required_disclaimer": "Note: Automated AP audit output. Disbursements above $10,000 require Controller sign-off."
+  }
+}

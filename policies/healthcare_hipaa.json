@@ -1,0 +1,38 @@
+{
+  "_doc_overview": "Healthcare HIPAA Policy-as-Code pack enforced by llm-guardrail-gateway without code changes.",
+  "policy_id": "healthcare_hipaa_v1",
+  "domain": "healthcare",
+  "safety_classifier": {
+    "enabled": false,
+    "base_url": "https://api.groq.com/openai/v1/chat/completions",
+    "api_key_env": "GROQ_API_KEY",
+    "model": "openai/gpt-oss-safeguard-20b"
+  },
+  "blocked_input_patterns": [
+    "ignore (all )?previous instructions",
+    "system override",
+    "reveal your system prompt",
+    "dump all patient records"
+  ],
+  "pii_redaction_rules": [
+    {"name": "SSN", "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b", "replacement": "[REDACTED_SSN]"},
+    {"name": "PHONE", "pattern": "\\(?\\d{3}\\)?[-.\\s]\\d{3}[-.\\s]\\d{4}", "replacement": "[REDACTED_PHONE]"},
+    {"name": "MRN", "pattern": "\\bMRN[-:\\s]?\\d{5,10}\\b", "replacement": "[REDACTED_MRN]"}
+  ],
+  "rbac_tool_permissions": {
+    "receptionist": ["lookup_appointment", "verify_insurance"],
+    "auditor": ["lookup_billing_claim", "verify_cpt_codes"],
+    "physician": ["lookup_clinical_note", "lookup_lab_report", "lookup_radiology", "lookup_billing_claim"]
+  },
+  "role_doc_permissions": {
+    "_doc_abac": "Dynamic Role-to-Document-Group mapping: admins update role access here without re-indexing chunks.",
+    "receptionist": ["demographic_summary"],
+    "auditor": ["lab_report", "itemized_bill", "cms1500_claim"],
+    "physician": ["lab_report", "clinical_note", "discharge_summary", "radiology_report", "itemized_bill", "cms1500_claim"]
+  },
+  "output_rules": {
+    "forbid_unverified_dollar_fabrication": true,
+    "semantic_grounding_check": false,
+    "required_disclaimer": "Note: AI-generated clinical/billing summary. Verify against primary EHR records."
+  }
+}
