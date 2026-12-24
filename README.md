@@ -89,3 +89,8 @@ cargo run --release
 * **Onboard a New Industry or Department:** Duplicate `policies/healthcare_hipaa.json` (e.g., `policies/legal_contracts.json`), customize `blocked_input_patterns`, `pii_redaction_rules`, `rbac_tool_permissions`, `role_doc_permissions`, and `required_disclaimer`, and point `GuardrailGateway("policies/legal_contracts.json")` to the new file.
 * **Swap LLM Safety Providers (BYOM):** Change `safety_classifier.base_url` and `model` in the policy JSON to route to Groq, Azure OpenAI, or air-gapped on-prem **vLLM / Ollama**.
 * **Scale Cache & Edge:** In single-node deployments, the built-in Rust `RwLock` / Python SQLite cache works out of the box; for multi-pod Kubernetes clusters, point the cache store to shared **Redis**.
+
+## 7. Enterprise Production Hardening Checklist
+* **Cryptographic JWT / OAuth2 Verification:** Replace raw `x-tenant-id` / `x-user-role` header parsing in `rust_edge_gateway/src/main.rs` with **JWT signature verification** (`jsonwebtoken` crate) against your IdP (Okta, Auth0, Azure AD) so roles cannot be spoofed.
+* **Evasion & Obfuscation Normalization:** Add Unicode NFKC normalization and Base64/hex decoding in `input_guard.py` before regex matching to block obfuscated jailbreak payloads.
+* **Distributed Redis Cache & OpenTelemetry:** Back the Rust `RwLock` role cache with **Redis** for multi-node consistency and emit **OpenTelemetry** spans for blocked-request telemetry.
